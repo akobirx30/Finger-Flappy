@@ -1,0 +1,1200 @@
+Finger flappy · HTML
+Copy
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finger Flappy - Gesture Control Game</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght:700;900&family=Rajdhani:wght:400;600&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1438 50%, #0a0e27 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #00ff88;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated background grid */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            background: linear-gradient(45deg, #00ff88, #00d4ff, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+            margin-bottom: 10px;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 10px rgba(0, 255, 136, 0.5)); }
+            to { filter: drop-shadow(0 0 20px rgba(0, 255, 136, 0.8)); }
+        }
+
+        .game-wrapper {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            max-width: 1400px;
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .canvas-container {
+            position: relative;
+            border: 3px solid #00ff88;
+            border-radius: 10px;
+            box-shadow: 
+                0 0 20px rgba(0, 255, 136, 0.5),
+                inset 0 0 20px rgba(0, 255, 136, 0.1);
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(180deg, #0a0e27 0%, #1a1438 100%);
+        }
+
+        .video-container {
+            position: relative;
+            width: 320px;
+            height: 240px;
+            border: 3px solid #00d4ff;
+            border-radius: 10px;
+            box-shadow: 
+                0 0 20px rgba(0, 212, 255, 0.5),
+                inset 0 0 20px rgba(0, 212, 255, 0.1);
+            overflow: hidden;
+        }
+
+        #webcam {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            filter: brightness(0.7) contrast(1.2);
+        }
+
+        .video-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .finger-indicator {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ff00ff, transparent);
+            box-shadow: 0 0 20px #ff00ff;
+            transform: translate(-50%, -50%);
+            transition: all 0.1s ease;
+            display: none;
+        }
+
+        .info-panel {
+            background: rgba(10, 14, 39, 0.8);
+            border: 2px solid #00ff88;
+            border-radius: 10px;
+            padding: 20px;
+            min-width: 280px;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .score-display {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.8);
+        }
+
+        .status {
+            font-size: 1.1rem;
+            margin: 10px 0;
+            padding: 8px;
+            background: rgba(0, 255, 136, 0.1);
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .status.ready { color: #00ff88; border: 1px solid #00ff88; }
+        .status.playing { color: #00d4ff; border: 1px solid #00d4ff; }
+        .status.gameover { color: #ff00ff; border: 1px solid #ff00ff; }
+
+        button {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 15px 30px;
+            margin: 10px 0;
+            background: linear-gradient(45deg, #00ff88, #00d4ff);
+            border: none;
+            border-radius: 5px;
+            color: #0a0e27;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+            width: 100%;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.8);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .instructions {
+            font-size: 0.9rem;
+            text-align: center;
+            color: #00d4ff;
+            margin-top: 10px;
+            line-height: 1.6;
+        }
+
+        .welcome-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 14, 39, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .welcome-screen.hidden {
+            display: none;
+        }
+
+        .welcome-box {
+            background: linear-gradient(135deg, rgba(10, 14, 39, 0.9), rgba(26, 20, 56, 0.9));
+            border: 3px solid #00ff88;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 0 40px rgba(0, 255, 136, 0.5);
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .welcome-box h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            color: #00ff88;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.8);
+        }
+
+        .welcome-box input {
+            font-family: 'Rajdhani', sans-serif;
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            background: rgba(0, 255, 136, 0.1);
+            border: 2px solid #00ff88;
+            border-radius: 5px;
+            color: #00ff88;
+            margin: 20px 0;
+            text-align: center;
+            outline: none;
+        }
+
+        .welcome-box input::placeholder {
+            color: rgba(0, 255, 136, 0.5);
+        }
+
+        .welcome-box input:focus {
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+            background: rgba(0, 255, 136, 0.15);
+        }
+
+        .leaderboard {
+            background: rgba(10, 14, 39, 0.9);
+            border: 3px solid #ff00ff;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.5);
+            min-width: 350px;
+            max-width: 400px;
+        }
+
+        .leaderboard::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .leaderboard::-webkit-scrollbar-track {
+            background: rgba(255, 0, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .leaderboard::-webkit-scrollbar-thumb {
+            background: #ff00ff;
+            border-radius: 4px;
+        }
+
+        .leaderboard h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            color: #ff00ff;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 0 0 15px rgba(255, 0, 255, 0.8);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .leaderboard-subtitle {
+            text-align: center;
+            color: #00d4ff;
+            font-size: 0.9rem;
+            margin-top: -15px;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+
+        .leaderboard-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            background: rgba(255, 0, 255, 0.1);
+            border-radius: 8px;
+            border-left: 4px solid #ff00ff;
+            transition: all 0.3s ease;
+        }
+
+        .leaderboard-item:hover {
+            background: rgba(255, 0, 255, 0.2);
+            transform: translateX(5px);
+            box-shadow: 0 0 15px rgba(255, 0, 255, 0.3);
+        }
+
+        .leaderboard-item.top1 {
+            background: rgba(255, 215, 0, 0.2);
+            border-left-color: #ffd700;
+        }
+
+        .leaderboard-item.top2 {
+            background: rgba(192, 192, 192, 0.2);
+            border-left-color: #c0c0c0;
+        }
+
+        .leaderboard-item.top3 {
+            background: rgba(205, 127, 50, 0.2);
+            border-left-color: #cd7f32;
+        }
+
+        .leaderboard-rank {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1.3rem;
+            width: 40px;
+            color: #00d4ff;
+        }
+
+        .leaderboard-name {
+            flex: 1;
+            font-size: 1.15rem;
+            text-align: left;
+            margin-left: 15px;
+            color: #00ff88;
+            font-weight: 600;
+        }
+
+        .leaderboard-score {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1.3rem;
+            color: #00ff88;
+            text-shadow: 0 0 5px rgba(0, 255, 136, 0.5);
+        }
+
+        .player-name-display {
+            font-size: 1rem;
+            color: #00d4ff;
+            text-align: center;
+            margin: 10px 0;
+            padding: 8px;
+            background: rgba(0, 212, 255, 0.1);
+            border-radius: 5px;
+        }
+
+        .loading {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: #00ff88;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .error {
+            color: #ff00ff;
+            background: rgba(255, 0, 255, 0.1);
+            border: 1px solid #ff00ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- Welcome Screen -->
+    <div class="welcome-screen" id="welcomeScreen">
+        <div class="welcome-box">
+            <h2>🎮 FINGER FLAPPY 🎮</h2>
+            <p style="color: #00d4ff; margin-bottom: 20px;">Enter your name</p>
+            <input type="text" id="playerNameInput" placeholder="Your name" maxlength="15" autocomplete="off">
+            <button id="enterGameBtn">Start Game</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>⚡ Finger Flappy ⚡</h1>
+        
+        <div class="game-wrapper">
+            <div class="left-panel">
+                <!-- Game Canvas -->
+                <div class="canvas-container">
+                    <canvas id="gameCanvas" width="600" height="400"></canvas>
+                </div>
+
+                <!-- Video Feed -->
+                <div class="video-container">
+                    <video id="webcam" autoplay playsinline></video>
+                    <canvas class="video-overlay" id="handCanvas" width="320" height="240"></canvas>
+                    <div class="finger-indicator" id="fingerIndicator"></div>
+                </div>
+            </div>
+
+            <!-- Info Panel -->
+            <div class="info-panel">
+                <div class="player-name-display" id="playerNameDisplay">Player: Guest</div>
+                <div class="score-display" id="scoreDisplay">0</div>
+                <div class="status ready" id="status">Initializing...</div>
+                <button id="startBtn" disabled>Start Game</button>
+                <div class="instructions">
+                    ✋ Show your hand to the camera<br>
+                    👆 Move your index finger up & down<br>
+                    🎯 Avoid the obstacles!
+                </div>
+            </div>
+
+            <!-- Leaderboard Panel - SEPARATE BOX -->
+            <div class="leaderboard">
+                <h3>🏆 Leaderboard 🏆</h3>
+                <div class="leaderboard-subtitle">Best players of all time</div>
+                <ul class="leaderboard-list" id="leaderboardList">
+                    <li class="leaderboard-item">
+                        <span class="leaderboard-rank">-</span>
+                        <span class="leaderboard-name">Loading...</span>
+                        <span class="leaderboard-score">-</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- MediaPipe Hands via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <script>
+        // ============================================
+        // GAME CONSTANTS & VARIABLES
+        // ============================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const video = document.getElementById('webcam');
+        const handCanvas = document.getElementById('handCanvas');
+        const handCtx = handCanvas.getContext('2d');
+        const fingerIndicator = document.getElementById('fingerIndicator');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const statusDisplay = document.getElementById('status');
+        const startBtn = document.getElementById('startBtn');
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const playerNameInput = document.getElementById('playerNameInput');
+        const enterGameBtn = document.getElementById('enterGameBtn');
+        const playerNameDisplay = document.getElementById('playerNameDisplay');
+        const leaderboardList = document.getElementById('leaderboardList');
+
+        let gameState = 'init'; // init, ready, playing, gameover
+        let score = 0;
+        let fingerY = 0.5; // Normalized finger position (0 to 1)
+        let handDetected = false;
+        let playerName = 'Guest';
+
+        // Bird properties
+        const bird = {
+            x: 100,
+            y: canvas.height / 2,
+            radius: 15,
+            targetY: canvas.height / 2,
+            smoothing: 0.25 // Smoothing factor for movement (higher = faster response)
+        };
+
+        // Obstacles array
+        let obstacles = [];
+        const obstacleWidth = 60;
+        const obstacleGap = 140; // Smaller gap = harder
+        const obstacleSpeed = 4.5; // Faster speed = harder
+
+        // Obstacle types
+        const OBSTACLE_TYPES = {
+            PIPES: 'pipes',           // Classic vertical pipes
+            SPIKES: 'spikes',         // Rotating spike balls
+            MOVING: 'moving',         // Moving horizontal bars
+            FLOATING: 'floating'      // Floating obstacles
+        };
+
+        // Particle effects
+        let particles = [];
+
+        // ============================================
+        // MEDIAPIPE HANDS SETUP
+        // ============================================
+        const hands = new Hands({
+            locateFile: (file) => {
+                return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+            }
+        });
+
+        hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        hands.onResults(onHandsResults);
+
+        // ============================================
+        // WEBCAM SETUP
+        // ============================================
+        async function setupCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 640, height: 480 }
+                });
+                video.srcObject = stream;
+                
+                return new Promise((resolve) => {
+                    video.onloadedmetadata = () => {
+                        resolve(video);
+                    };
+                });
+            } catch (err) {
+                statusDisplay.textContent = 'Camera access denied';
+                statusDisplay.className = 'status gameover';
+                throw err;
+            }
+        }
+
+        // ============================================
+        // HAND TRACKING RESULTS
+        // ============================================
+        function onHandsResults(results) {
+            // Clear hand canvas
+            handCtx.save();
+            handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
+            
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                handDetected = true;
+                
+                // Draw hand landmarks
+                for (const landmarks of results.multiHandLandmarks) {
+                    drawConnectors(handCtx, landmarks, HAND_CONNECTIONS, {color: '#00ff88', lineWidth: 2});
+                    drawLandmarks(handCtx, landmarks, {color: '#ff00ff', lineWidth: 1, radius: 3});
+                    
+                    // Get index finger tip position (landmark 8)
+                    const indexFingerTip = landmarks[8];
+                    
+                    // Update finger position (normalized 0-1, inverted so up is low value)
+                    fingerY = indexFingerTip.y;
+                    
+                    // Update visual indicator
+                    fingerIndicator.style.display = 'block';
+                    fingerIndicator.style.left = (indexFingerTip.x * handCanvas.width) + 'px';
+                    fingerIndicator.style.top = (indexFingerTip.y * handCanvas.height) + 'px';
+                }
+
+                // Update status if in ready state
+                if (gameState === 'init') {
+                    gameState = 'ready';
+                    statusDisplay.textContent = 'Hand Detected! Ready to Play';
+                    statusDisplay.className = 'status ready';
+                    startBtn.disabled = false;
+                }
+            } else {
+                handDetected = false;
+                fingerIndicator.style.display = 'none';
+                
+                if (gameState === 'playing') {
+                    // Pause game if hand is lost during gameplay
+                    statusDisplay.textContent = 'Hand Lost! Show your hand';
+                    statusDisplay.className = 'status gameover';
+                }
+            }
+            
+            handCtx.restore();
+        }
+
+        // ============================================
+        // CAMERA LOOP
+        // ============================================
+        async function startCameraLoop() {
+            const camera = new Camera(video, {
+                onFrame: async () => {
+                    await hands.send({image: video});
+                },
+                width: 640,
+                height: 480
+            });
+            camera.start();
+        }
+
+        // ============================================
+        // DRAWING HELPERS
+        // ============================================
+        
+        // Draw a spike ball
+        function drawSpikeBall(x, y, radius, rotation, color) {
+            ctx.save();
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 20;
+            
+            // Draw core
+            const coreGradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+            coreGradient.addColorStop(0, color);
+            coreGradient.addColorStop(0.7, color);
+            coreGradient.addColorStop(1, 'rgba(255, 0, 255, 0.3)');
+            
+            ctx.fillStyle = coreGradient;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw spikes
+            const spikeCount = 12;
+            ctx.fillStyle = color;
+            for (let i = 0; i < spikeCount; i++) {
+                const angle = (i / spikeCount) * Math.PI * 2 + rotation;
+                const spikeLength = 15;
+                
+                const x1 = x + Math.cos(angle) * radius;
+                const y1 = y + Math.sin(angle) * radius;
+                const x2 = x + Math.cos(angle) * (radius + spikeLength);
+                const y2 = y + Math.sin(angle) * (radius + spikeLength);
+                
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.closePath();
+                ctx.fill();
+            }
+            
+            ctx.restore();
+        }
+
+        // ============================================
+        // LEADERBOARD FUNCTIONS (SHARED CLOUD STORAGE)
+        // ============================================
+        
+        // Get leaderboard from shared cloud storage
+        async function getLeaderboard() {
+            try {
+                const result = await window.storage.get('global-leaderboard', true);
+                return result ? JSON.parse(result.value) : [];
+            } catch (error) {
+                console.log('No leaderboard yet, starting fresh');
+                return [];
+            }
+        }
+
+        // Save leaderboard to shared cloud storage
+        async function saveLeaderboard(leaderboard) {
+            try {
+                await window.storage.set('global-leaderboard', JSON.stringify(leaderboard), true);
+            } catch (error) {
+                console.error('Error saving leaderboard:', error);
+            }
+        }
+
+        // Add score to leaderboard
+        async function addToLeaderboard(name, score) {
+            const leaderboard = await getLeaderboard();
+            leaderboard.push({ name, score, date: new Date().toISOString() });
+            
+            // Sort by score (highest first) and keep top 10
+            leaderboard.sort((a, b) => b.score - a.score);
+            const top10 = leaderboard.slice(0, 10);
+            
+            await saveLeaderboard(top10);
+            await displayLeaderboard();
+            
+            // Check if player made it to top 10
+            return top10.findIndex(entry => entry.name === name && entry.score === score) !== -1;
+        }
+
+        // Display leaderboard
+        async function displayLeaderboard() {
+            const leaderboard = await getLeaderboard();
+            
+            if (leaderboard.length === 0) {
+                leaderboardList.innerHTML = `
+                    <li class="leaderboard-item">
+                        <span class="leaderboard-rank">-</span>
+                        <span class="leaderboard-name">No players yet</span>
+                        <span class="leaderboard-score">-</span>
+                    </li>
+                `;
+                return;
+            }
+
+            leaderboardList.innerHTML = leaderboard.map((entry, index) => {
+                const rank = index + 1;
+                let className = 'leaderboard-item';
+                if (rank === 1) className += ' top1';
+                else if (rank === 2) className += ' top2';
+                else if (rank === 3) className += ' top3';
+
+                const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '';
+                
+                return `
+                    <li class="${className}">
+                        <span class="leaderboard-rank">${medal ? medal : rank}</span>
+                        <span class="leaderboard-name">${entry.name}</span>
+                        <span class="leaderboard-score">${entry.score}</span>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        // ============================================
+        // GAME FUNCTIONS
+        // ============================================
+        
+        // Create new obstacle
+        function createObstacle() {
+            const minHeight = 50;
+            const maxHeight = canvas.height - obstacleGap - minHeight;
+            const topHeight = Math.random() * (maxHeight - minHeight) + minHeight;
+            
+            // Randomly choose obstacle type
+            const types = Object.values(OBSTACLE_TYPES);
+            const type = types[Math.floor(Math.random() * types.length)];
+            
+            const obstacle = {
+                x: canvas.width,
+                topHeight: topHeight,
+                bottomY: topHeight + obstacleGap,
+                passed: false,
+                type: type,
+                rotation: 0,
+                moveDirection: 1,
+                moveOffset: 0,
+                floatY: topHeight + obstacleGap / 2
+            };
+
+            // Special properties for moving obstacles
+            if (type === OBSTACLE_TYPES.MOVING) {
+                obstacle.moveSpeed = 2;
+                obstacle.moveRange = 60;
+            }
+
+            // Special properties for floating obstacles
+            if (type === OBSTACLE_TYPES.FLOATING) {
+                obstacle.floatSpeed = 1.5;
+                obstacle.floatRange = 40;
+            }
+
+            obstacles.push(obstacle);
+        }
+
+        // Update game state
+        function update() {
+            if (gameState !== 'playing') return;
+
+            // Update bird position based on finger
+            bird.targetY = fingerY * canvas.height;
+            bird.y += (bird.targetY - bird.y) * bird.smoothing;
+
+            // Update obstacles
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.x -= obstacleSpeed;
+
+                // Update animations based on type
+                if (obs.type === OBSTACLE_TYPES.SPIKES) {
+                    obs.rotation += 0.05; // Rotate spikes
+                }
+
+                if (obs.type === OBSTACLE_TYPES.MOVING) {
+                    obs.moveOffset += obs.moveSpeed * obs.moveDirection;
+                    if (Math.abs(obs.moveOffset) > obs.moveRange) {
+                        obs.moveDirection *= -1;
+                    }
+                }
+
+                if (obs.type === OBSTACLE_TYPES.FLOATING) {
+                    obs.floatY = obs.topHeight + obstacleGap / 2 + Math.sin(Date.now() / 500) * obs.floatRange;
+                }
+
+                // Check if obstacle is passed
+                if (!obs.passed && obs.x + obstacleWidth < bird.x) {
+                    obs.passed = true;
+                    score++;
+                    scoreDisplay.textContent = score;
+                    createParticles(bird.x, bird.y);
+                }
+
+                // Remove off-screen obstacles
+                if (obs.x + obstacleWidth < 0) {
+                    obstacles.splice(i, 1);
+                }
+            }
+
+            // Create new obstacles (spawn closer together)
+            if (obstacles.length === 0 || obstacles[obstacles.length - 1].x < canvas.width - 220) {
+                createObstacle();
+            }
+
+            // Check collisions
+            checkCollisions();
+
+            // Update particles
+            updateParticles();
+        }
+
+        // Check for collisions
+        function checkCollisions() {
+            for (const obstacle of obstacles) {
+                // Check if bird is within obstacle x-range
+                if (bird.x + bird.radius > obstacle.x && bird.x - bird.radius < obstacle.x + obstacleWidth) {
+                    
+                    if (obstacle.type === OBSTACLE_TYPES.PIPES) {
+                        // Standard pipe collision
+                        if (bird.y - bird.radius < obstacle.topHeight || bird.y + bird.radius > obstacle.bottomY) {
+                            gameOver();
+                        }
+                    } 
+                    else if (obstacle.type === OBSTACLE_TYPES.SPIKES) {
+                        // Spike collision - check distance from spike centers
+                        const topSpikeY = obstacle.topHeight - 20;
+                        const bottomSpikeY = obstacle.bottomY + 20;
+                        const spikeX = obstacle.x + obstacleWidth / 2;
+                        
+                        const distTop = Math.hypot(bird.x - spikeX, bird.y - topSpikeY);
+                        const distBottom = Math.hypot(bird.x - spikeX, bird.y - bottomSpikeY);
+                        
+                        if (distTop < 35 || distBottom < 35) {
+                            gameOver();
+                        }
+                    }
+                    else if (obstacle.type === OBSTACLE_TYPES.MOVING) {
+                        // Moving bar collision
+                        const barY = obstacle.topHeight + obstacle.moveOffset;
+                        const barHeight = 20;
+                        
+                        if (bird.y + bird.radius > barY && bird.y - bird.radius < barY + barHeight) {
+                            gameOver();
+                        }
+                        
+                        // Also check bottom bar
+                        const bottomBarY = obstacle.bottomY + obstacle.moveOffset;
+                        if (bird.y + bird.radius > bottomBarY && bird.y - bird.radius < bottomBarY + barHeight) {
+                            gameOver();
+                        }
+                    }
+                    else if (obstacle.type === OBSTACLE_TYPES.FLOATING) {
+                        // Floating obstacle collision
+                        const floatRadius = 25;
+                        const dist = Math.hypot(bird.x - (obstacle.x + obstacleWidth / 2), bird.y - obstacle.floatY);
+                        
+                        if (dist < bird.radius + floatRadius) {
+                            gameOver();
+                        }
+                    }
+                }
+            }
+
+            // Check ceiling and floor
+            if (bird.y - bird.radius < 0 || bird.y + bird.radius > canvas.height) {
+                gameOver();
+            }
+        }
+
+        // Create particle effects
+        function createParticles(x, y) {
+            for (let i = 0; i < 10; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.5) * 4,
+                    life: 1,
+                    color: `hsl(${Math.random() * 60 + 150}, 100%, 60%)`
+                });
+            }
+        }
+
+        // Update particles
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.02;
+                
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        // Draw everything
+        function draw() {
+            // Clear canvas
+            ctx.fillStyle = 'rgba(10, 14, 39, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw particles
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Draw obstacles with neon glow
+            ctx.shadowBlur = 20;
+            obstacles.forEach(obstacle => {
+                
+                if (obstacle.type === OBSTACLE_TYPES.PIPES) {
+                    // Classic pipes
+                    ctx.shadowColor = '#00d4ff';
+                    const topGradient = ctx.createLinearGradient(obstacle.x, 0, obstacle.x + obstacleWidth, 0);
+                    topGradient.addColorStop(0, '#00d4ff');
+                    topGradient.addColorStop(1, '#0080ff');
+                    ctx.fillStyle = topGradient;
+                    ctx.fillRect(obstacle.x, 0, obstacleWidth, obstacle.topHeight);
+                    
+                    const bottomGradient = ctx.createLinearGradient(obstacle.x, obstacle.bottomY, obstacle.x + obstacleWidth, canvas.height);
+                    bottomGradient.addColorStop(0, '#00d4ff');
+                    bottomGradient.addColorStop(1, '#0080ff');
+                    ctx.fillStyle = bottomGradient;
+                    ctx.fillRect(obstacle.x, obstacle.bottomY, obstacleWidth, canvas.height - obstacle.bottomY);
+
+                    ctx.strokeStyle = '#00ffff';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(obstacle.x, 0, obstacleWidth, obstacle.topHeight);
+                    ctx.strokeRect(obstacle.x, obstacle.bottomY, obstacleWidth, canvas.height - obstacle.bottomY);
+                }
+                
+                else if (obstacle.type === OBSTACLE_TYPES.SPIKES) {
+                    // Rotating spike balls
+                    const topSpikeY = obstacle.topHeight - 20;
+                    const bottomSpikeY = obstacle.bottomY + 20;
+                    const spikeX = obstacle.x + obstacleWidth / 2;
+                    
+                    // Draw top spike
+                    drawSpikeBall(spikeX, topSpikeY, 30, obstacle.rotation, '#ff00ff');
+                    
+                    // Draw bottom spike
+                    drawSpikeBall(spikeX, bottomSpikeY, 30, obstacle.rotation + Math.PI, '#ff00ff');
+                    
+                    // Draw connecting lines
+                    ctx.shadowColor = '#ff00ff';
+                    ctx.strokeStyle = '#ff00ff';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([5, 5]);
+                    ctx.beginPath();
+                    ctx.moveTo(spikeX, 0);
+                    ctx.lineTo(spikeX, topSpikeY - 30);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(spikeX, bottomSpikeY + 30);
+                    ctx.lineTo(spikeX, canvas.height);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+                
+                else if (obstacle.type === OBSTACLE_TYPES.MOVING) {
+                    // Moving horizontal bars
+                    ctx.shadowColor = '#ffff00';
+                    const barY = obstacle.topHeight + obstacle.moveOffset;
+                    const barHeight = 20;
+                    
+                    const barGradient = ctx.createLinearGradient(obstacle.x, barY, obstacle.x + obstacleWidth, barY + barHeight);
+                    barGradient.addColorStop(0, '#ffff00');
+                    barGradient.addColorStop(0.5, '#ffaa00');
+                    barGradient.addColorStop(1, '#ffff00');
+                    
+                    ctx.fillStyle = barGradient;
+                    ctx.fillRect(obstacle.x, barY, obstacleWidth, barHeight);
+                    
+                    // Bottom bar
+                    const bottomBarY = obstacle.bottomY + obstacle.moveOffset;
+                    ctx.fillRect(obstacle.x, bottomBarY, obstacleWidth, barHeight);
+                    
+                    // Add border glow
+                    ctx.strokeStyle = '#ffff00';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(obstacle.x, barY, obstacleWidth, barHeight);
+                    ctx.strokeRect(obstacle.x, bottomBarY, obstacleWidth, barHeight);
+                }
+                
+                else if (obstacle.type === OBSTACLE_TYPES.FLOATING) {
+                    // Floating circular obstacle
+                    const floatX = obstacle.x + obstacleWidth / 2;
+                    const floatRadius = 25;
+                    
+                    ctx.shadowColor = '#00ff88';
+                    ctx.shadowBlur = 30;
+                    
+                    const floatGradient = ctx.createRadialGradient(floatX, obstacle.floatY, 0, floatX, obstacle.floatY, floatRadius);
+                    floatGradient.addColorStop(0, '#00ff88');
+                    floatGradient.addColorStop(0.7, '#00aa88');
+                    floatGradient.addColorStop(1, 'rgba(0, 255, 136, 0.3)');
+                    
+                    ctx.fillStyle = floatGradient;
+                    ctx.beginPath();
+                    ctx.arc(floatX, obstacle.floatY, floatRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Add rotating effect
+                    ctx.strokeStyle = '#00ffff';
+                    ctx.lineWidth = 2;
+                    for (let i = 0; i < 8; i++) {
+                        const angle = (Date.now() / 1000 + i * Math.PI / 4) % (Math.PI * 2);
+                        const x1 = floatX + Math.cos(angle) * floatRadius;
+                        const y1 = obstacle.floatY + Math.sin(angle) * floatRadius;
+                        const x2 = floatX + Math.cos(angle) * (floatRadius + 8);
+                        const y2 = obstacle.floatY + Math.sin(angle) * (floatRadius + 8);
+                        ctx.beginPath();
+                        ctx.moveTo(x1, y1);
+                        ctx.lineTo(x2, y2);
+                        ctx.stroke();
+                    }
+                }
+            });
+
+            // Draw bird with glow effect
+            ctx.shadowBlur = 30;
+            ctx.shadowColor = '#00ff88';
+            
+            const birdGradient = ctx.createRadialGradient(bird.x, bird.y, 0, bird.x, bird.y, bird.radius);
+            birdGradient.addColorStop(0, '#00ff88');
+            birdGradient.addColorStop(0.7, '#00ff88');
+            birdGradient.addColorStop(1, 'rgba(0, 255, 136, 0)');
+            
+            ctx.fillStyle = birdGradient;
+            ctx.beginPath();
+            ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Bird inner core
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(bird.x, bird.y, bird.radius * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Reset shadow
+            ctx.shadowBlur = 0;
+        }
+
+        // Game loop
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start game
+        function startGame() {
+            if (gameState !== 'ready' && gameState !== 'gameover') return;
+
+            gameState = 'playing';
+            score = 0;
+            scoreDisplay.textContent = score;
+            obstacles = [];
+            particles = [];
+            bird.y = canvas.height / 2;
+            bird.targetY = canvas.height / 2;
+
+            statusDisplay.textContent = 'Playing!';
+            statusDisplay.className = 'status playing';
+            startBtn.textContent = 'Restart';
+
+            createObstacle();
+        }
+
+        // Game over
+        async function gameOver() {
+            gameState = 'gameover';
+            
+            // Add score to leaderboard
+            const madeTopTen = await addToLeaderboard(playerName, score);
+            
+            if (madeTopTen) {
+                statusDisplay.textContent = `🎉 TOP 10! Score: ${score}`;
+            } else {
+                statusDisplay.textContent = `Game Over! Score: ${score}`;
+            }
+            statusDisplay.className = 'status gameover';
+            
+            // Create explosion effect
+            for (let i = 0; i < 30; i++) {
+                createParticles(bird.x, bird.y);
+            }
+        }
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        async function init() {
+            try {
+                statusDisplay.textContent = 'Initializing camera...';
+                await setupCamera();
+                
+                statusDisplay.textContent = 'Loading hand tracking...';
+                await startCameraLoop();
+                
+                statusDisplay.textContent = 'Show your hand to start';
+                statusDisplay.className = 'status ready';
+                
+                // Start game loop
+                gameLoop();
+            } catch (err) {
+                console.error('Initialization error:', err);
+                statusDisplay.innerHTML = `<div class="error">Error: ${err.message}<br>Please allow camera access and refresh.</div>`;
+            }
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startGame);
+
+        // Welcome screen - enter game
+        enterGameBtn.addEventListener('click', () => {
+            const name = playerNameInput.value.trim();
+            if (name.length > 0) {
+                playerName = name;
+                playerNameDisplay.textContent = `Player: ${playerName}`;
+                welcomeScreen.classList.add('hidden');
+                init();
+            } else {
+                playerNameInput.focus();
+                playerNameInput.style.borderColor = '#ff00ff';
+                setTimeout(() => {
+                    playerNameInput.style.borderColor = '#00ff88';
+                }, 500);
+            }
+        });
+
+        // Enter key to submit name
+        playerNameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                enterGameBtn.click();
+            }
+        });
+
+        // Focus input on load
+        window.addEventListener('load', async () => {
+            playerNameInput.focus();
+            await displayLeaderboard(); // Load shared leaderboard on start
+            
+            // Auto-refresh leaderboard every 5 seconds to show other players
+            setInterval(async () => {
+                if (gameState !== 'init') {
+                    await displayLeaderboard();
+                }
+            }, 5000);
+        });
+    </script>
+</body>
+</html>
